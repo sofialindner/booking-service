@@ -1,9 +1,8 @@
 package com.sofialindner.bookingservice.domain.model;
 
-import com.sofialindner.bookingservice.domain.exception.BookingAlreadyCancelledException;
-import com.sofialindner.bookingservice.domain.exception.BookingAlreadyConfirmedException;
-import com.sofialindner.bookingservice.domain.exception.BookingNotConfirmableException;
+import com.sofialindner.bookingservice.domain.exception.*;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +17,8 @@ public class Booking {
 
     private final Instant createdAt;
     private final Instant expiresAt;
+    private static final Duration RESERVATION_DURATION =
+            Duration.ofMinutes(5);
 
     private final List<BookingItem> items;
 
@@ -31,6 +32,34 @@ public class Booking {
         this.items = new ArrayList<>();
     }
 
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getSessionId() {
+        return sessionId;
+    }
+
+    public UUID getCustomerId() {
+        return customerId;
+    }
+
+    public BookingStatus getStatus() {
+        return status;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public List<BookingItem> getItems() {
+        return items;
+    }
+
     public static Booking create(
             UUID sessionId,
             UUID customerId
@@ -41,8 +70,20 @@ public class Booking {
             customerId,
             BookingStatus.PENDING,
             Instant.now(),
-            Instant.now().plusSeconds(60)
+            Instant.now().plus(RESERVATION_DURATION)
         );
+    }
+
+    public void reserve() {
+        if (status == BookingStatus.RESERVED) {
+            return;
+        }
+
+        if (status != BookingStatus.PENDING) {
+            throw new BookingNotReservableException();
+        }
+
+        status = BookingStatus.RESERVED;
     }
 
     public void confirm() {
@@ -62,7 +103,30 @@ public class Booking {
             throw new BookingAlreadyCancelledException();
         }
 
-
         status = BookingStatus.CANCELLED;
+    }
+
+    public void expire() {
+        if (status == BookingStatus.EXPIRED) {
+            return;
+        }
+
+        if (status == BookingStatus.CONFIRMED || status == BookingStatus.CANCELLED) {
+            throw new BookingNotExpirableException();
+        }
+
+        status = BookingStatus.EXPIRED;
+    }
+
+    public void addItem(BookingItem item) {
+        if (status != BookingStatus.PENDING) {
+            throw new BookingModificationNotAllowedException();
+        }
+
+        items.add(item);
+    }
+
+    public boolean isExpired() {
+        return Instant.now().isAfter(expiresAt);
     }
 }

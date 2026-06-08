@@ -1,5 +1,7 @@
 package com.sofialindner.bookingservice.domain.model;
 
+import com.sofialindner.bookingservice.domain.exception.InvalidBookingItemException;
+
 import java.util.UUID;
 
 public class BookingItem {
@@ -24,12 +26,21 @@ public class BookingItem {
         );
     }
 
-    public static BookingItem section(UUID sectionId, long quantity) {
+    public static BookingItem section(
+            UUID sectionId,
+            long quantity
+    ) {
+        if (quantity <= 0) {
+            throw new InvalidBookingItemException(
+                    "Quantity must be greater than zero"
+            );
+        }
+
         return new BookingItem(
-            UUID.randomUUID(),
-            BookingItemType.SECTION,
-            sectionId,
-            quantity
+                UUID.randomUUID(),
+                BookingItemType.SECTION,
+                sectionId,
+                quantity
         );
     }
 }
